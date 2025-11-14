@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Melo's Clothing Store</title>
+  <style>
+    :root{
+      --indigo:#4f46e5;
+      --indigo-600:#4338ca;
+      --muted:#6b7280;
+      --bg:#f7f7fb;
+      --card:#fff;
+      --radius:12px;
+      --shadow: 0 8px 20px rgba(17,24,39,0.06);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:#111827;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Header */
+    .header{
+      background: #fff;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+      position:sticky; top:0; z-index:50;
+    }
+    .container{max-width:1100px;margin:0 auto;padding:16px;}
+    .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{
+      width:44px;height:44px;border-radius:50%;background:var(--indigo);display:flex;align-items:center;justify-content:center;
+      color:#fff;font-weight:700;font-size:18px;
+      box-shadow: 0 4px 14px rgba(79,70,229,0.12);
+    }
+    .brand-title{font-weight:600}
+    .controls{display:flex;gap:8px;align-items:center}
+
+    input[type="search"], select{
+      padding:8px 10px;border:1px solid #e6e6ef;border-radius:8px;outline:none;
+    }
+
+    /* Layout */
+    main{max-width:1100px;margin:20px auto;padding:0 16px 80px}
+    .hero{
+      background:linear-gradient(90deg,var(--indigo) 0%, #6366f1 100%);
+      color:white;padding:20px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+      margin-bottom:18px;
+    }
+    .hero h1{margin:0;font-size:20px}
+    .hero p{margin:6px 0 0;color:rgba(255,255,255,0.9);font-size:14px}
+
+    .layout{display:grid;grid-template-columns:260px 1fr;gap:18px}
+    @media (max-width:900px){ .layout{grid-template-columns:1fr} .aside{display:none} }
+
+    .aside{background:var(--card);padding:14px;border-radius:12px;box-shadow:var(--shadow)}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+
+    .card{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .card img{width:100%;height:200px;object-fit:cover;display:block}
+    .card-body{padding:12px;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+    .muted{color:var(--muted);font-size:13px}
+
+    .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    button{cursor:pointer;border:0;background:none}
+    .btn{padding:8px 12px;border-radius:8px;font-weight:600}
+    .btn-primary{background:var(--indigo);color:white}
+    .btn-outline{border:1px solid #e7e7ef;padding:7px 10px;border-radius:8px}
+
+    /* Cart sidebar */
+    .cart-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;justify-content:flex-end;z-index:60}
+    .cart{width:360px;max-width:100%;background:white;height:100%;padding:16px;overflow:auto}
+    .cart h3{margin:0 0 8px}
+    .cart-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed #eee;align-items:center}
+    .cart-item img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+
+    .qty-controls{display:flex;align-items:center;gap:6px}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* Modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:70;padding:24px}
+    .modal{max-width:900px;width:100%;background:white;border-radius:12px;overflow:hidden;display:flex;gap:16px}
+    .modal-left img{width:360px;height:360px;object-fit:cover}
+    .modal-right{padding:18px;flex:1}
+
+    /* Footer */
+    footer{max-width:1100px;margin:40px auto;padding:14px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* Utility */
+    .badge{background:#ef4444;color:#fff;padding:4px 8px;border-radius:999px;font-size:12px}
+    .price{font-weight:700}
+    .empty{color:var(--muted);padding:20px;text-align:center}
+    .chip{border:1px solid #eee;padding:6px 10px;border-radius:999px;font-size:13px}
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <div class="brand-title">Melo's Clothing Store</div>
+          <div class="small">Fresh styles · Quality fabrics</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search products, e.g. denim" style="min-width:220px" />
+        <select id="category">
+          <option value="All">All</option>
+        </select>
+        <select id="sort">
+          <option value="popular">Popular</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+        </select>
+
+        <button id="cartBtn" title="Open cart" style="position:relative">
+          🛒
+          <span id="cartCount" style="position:absolute;top:-8px;right:-10px;background:#ef4444;color:#fff;padding:3px 6px;border-radius:999px;font-size:12px;display:none"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero">
+      <div>
+        <h1>Welcome to Melo's</h1>
+        <p>Handpicked styles for everyday comfort. Free shipping over ₹3000.</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onclick="document.getElementById('search').focus()" class="btn btn-primary">Shop Now</button>
+        <button onclick="alert('Offers coming soon')" class="btn btn-outline">Offers</button>
+      </div>
+    </section>
+
+    <section class="container layout">
+      <aside class="aside">
+        <h3 style="margin:0 0 8px">Filters</h3>
+        <div>
+          <div class="small" style="margin-bottom:8px">Category</div>
+          <div id="categoryList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="small" style="margin-bottom:6px">Price</div>
+          <select id="sideSort" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eee">
+            <option value="popular">Popular</option>
+            <option value="price-asc">Low to High</option>
+            <option value="price-desc">High to Low</option>
+          </select>
+        </div>
+      </aside>
+
+      <section>
+        <div class="cards" id="productGrid">
+          <!-- products render here -->
+        </div>
+
+        <div id="emptyMsg" class="empty" style="display:none">No products match your search.</div>
+
+        <section style="margin-top:20px">
+          <h3>Why shop with Melo's?</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px">
+            <div class="card" style="padding:12px"><strong>Quality Guaranteed</strong><div class="small" style="margin-top:6px">We use premium materials and test every product.</div></div>
+            <div class="card" style="padding:12px"><strong>Free Returns</strong><div class="small" style="margin-top:6px">Hassle-free returns within 14 days.</div></div>
+            <div class="card" style="padding:12px"><strong>Local Support</strong><div class="small" style="margin-top:6px">Fast local delivery and customer support.</div></div>
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    © <span id="year"></span> Melo's Clothing Store. All rights reserved. · <span class="small">Terms · Privacy · Contact</span>
+  </footer>
+
+  <!-- Cart (hidden by default) -->
+  <div id="cartOverlay" class="cart-overlay" style="display:none">
+    <div style="flex:1" onclick="toggleCart(false)"></div>
+    <aside class="cart">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>Your cart</h3>
+        <div>
+          <button onclick="clearCart()" class="small">Clear</button>
+          <button onclick="toggleCart(false)" style="margin-left:10px">Close</button>
+        </div>
+      </div>
+
+      <div id="cartItems" style="margin-top:12px"></div>
+
+      <div style="margin-top:12px;border-top:1px solid #eee;padding-top:12px">
+        <div style="display:flex;justify-content:space-between"><div class="small">Subtotal</div><div id="subtotal" class="small"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px"><div class="small">Shipping</div><div id="shipping" class="small"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px"><div class="small">Tax (5%)</div><div id="tax" class="small"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:10px;font-weight:700;font-size:18px"><div>Total</div><div id="total"></div></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button onclick="checkout()" class="btn btn-primary" style="flex:1">Checkout</button>
+          <button onclick="toggleCart(false)" class="btn btn-outline">Continue</button>
+        </div>
+
+        <div class="small" style="margin-top:10px;color:var(--muted)">Orders are mock. Integrate a payment gateway (Razorpay / Stripe / Paytm) to accept payments.</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="modal-overlay" style="display:none">
+    <div class="modal">
+      <div class="modal-left">
+        <img id="modalImg" src="" alt="product" />
+      </div>
+      <div class="modal-right">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2 id="modalTitle" style="margin:0"></h2>
+            <div class="small" id="modalCat"></div>
+          </div>
+          <div id="modalPrice" class="price"></div>
+        </div>
+
+        <p id="modalDesc" style="margin-top:10px;color:var(--muted)"></p>
+
+        <div style="margin-top:12px">
+          <div class="small">Size</div>
+          <div id="modalSizes" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"></div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:8px">
+          <button id="modalAdd" class="btn btn-primary">Add to cart</button>
+          <button onclick="closeModal()" class="btn btn-outline">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // PRODUCTS using Pexels stock image URLs
+  const PRODUCTS = [
+    {
+      id: 1,
+      title: "Classic White Tee",
+      price: 799,
+      category: "Tops",
+      color: "White",
+      size: ["S", "M", "L", "XL"],
+      image: "https://images.pexels.com/photos/6311396/pexels-photo-6311396.jpeg?auto=compress&cs=tinysrgb&w=800",
+      description: "Soft cotton tee. Everyday essential — breathable and comfortable."
+    },
+    {
+      id: 2,
+      title: "Denim Jacket",
+      price: 2499,
+      category: "Outerwear",
+      color: "Blue",
+      size: ["M", "L", "XL"],
+      image: "https://images.pexels.com/photos/7679725/pexels-photo-7679725.jpeg?auto=compress&cs=tinysrgb&w=800",
+      description: "Classic denim jacket with a modern slim fit."
+    },
+    {
+      id: 3,
+      title: "Summer Linen Shirt",
+      price: 1299,
+      category: "Tops",
+      color: "Beige",
+      size: ["S", "M", "L"],
+      image: "https://images.pexels.com/photos/10026491/pexels-photo-10026491.jpeg?auto=compress&cs=tinysrgb&w=800",
+      description: "Lightweight linen shirt — perfect for warm days."
+    },
+    {
+      id: 4,
+      title: "Slim Chinos",
+      price: 1599,
+      category: "Bottoms",
+      color: "Olive",
+      size: ["30", "32", "34"],
+      image: "https://images.pexels.com/photos/6311657/pexels-photo-6311657.jpeg?auto=compress&cs=tinysrgb&w=800",
+      description: "Versatile chinos with a slim cut and stretch."
+    },
+    {
+      id: 5,
+      title: "Athletic Hoodie",
+      price: 1899,
+      category: "Outerwear",
+      color: "Charcoal",
+      size: ["S", "M", "L", "XL"],
+      image: "https://images.pexels.com/photos/7679812/pexels-photo-7679812.jpeg?auto=compress&cs=tinysrgb&w=800",
+      description: "Cozy hoodie with moisture-wicking fabric."
+    }
+  ];
+
+  // State
+  let state = {
+    products: PRODUCTS.slice(),
+    query: '',
+    category: 'All',
+    sort: 'popular',
+    cart: [], // {key,id,size,qty,price,title,image}
+    modalProduct: null
+  };
+
+  // Utils
+  function formatINR(n){ return '₹'+n.toLocaleString('en-IN'); }
+
+  // DOM refs
+  const productGrid = document.getElementById('productGrid');
+  const searchEl = document.getElementById('search');
+  const categoryEl = document.getElementById('category');
+  const sideCategoryList = document.getElementById('categoryList');
+  const sortEl = document.getElementById('sort');
+  const sideSort = document.getElementById('sideSort');
+  const cartBtn = document.getElementById('cartBtn');
+  const cartOverlay = document.getElementById('cartOverlay');
+  const cartItemsEl = document.getElementById('cartItems');
+  const cartCountEl = document.getElementById('cartCount');
+  const subtotalEl = document.getElementById('subtotal');
+  const shippingEl = document.getElementById('shipping');
+  const taxEl = document.getElementById('tax');
+  const totalEl = document.getElementById('total');
+  const emptyMsg = document.getElementById('emptyMsg');
+
+  // Modal refs
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalImg = document.getElementById('modalImg');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalCat = document.getElementById('modalCat');
+  const modalDesc = document.getElementById('modalDesc');
+  const modalSizes = document.getElementById('modalSizes');
+  const modalPrice = document.getElementById('modalPrice');
+  const modalAdd = document.getElementById('modalAdd');
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Init categories
+  const categories = ['All', ...Array.from(new Set(PRODUCTS.map(p=>p.category)))];
+  categories.forEach(c=>{
+    const opt = document.createElement('option'); opt.value = c; opt.textContent = c; categoryEl.appendChild(opt);
+    const btn = document.createElement('button'); btn.className='chip'; btn.textContent=c; btn.onclick=()=>{state.category=c; syncFilters(); renderProducts()};
+    sideCategoryList.appendChild(btn);
+  });
+
+  // Event listeners
+  searchEl.addEventListener('input', e=>{ state.query = e.target.value; renderProducts(); });
+  sortEl.addEventListener('change', e=>{ state.sort = e.target.value; sideSort.value = e.target.value; renderProducts(); });
+  sideSort.addEventListener('change', e=>{ state.sort = e.target.value; sortEl.value = e.target.value; renderProducts(); });
+  categoryEl.addEventListener('change', e=>{ state.category = e.target.value; renderProducts(); });
+  cartBtn.addEventListener('click', ()=> toggleCart(true));
+
+  function syncFilters(){
+    categoryEl.value = state.category;
+    Array.from(sideCategoryList.children).forEach(btn=> btn.style.border = (btn.textContent===state.category)?'2px solid var(--indigo)':'1px solid #eee');
+  }
+
+  // Render products
+  function renderProducts(){
+    let list = state.products.slice();
+
+    if(state.query && state.query.trim()){
+      const q = state.query.toLowerCase();
+      list = list.filter(p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+    }
+    if(state.category && state.category !== 'All') list = list.filter(p => p.category === state.category);
+
+    if(state.sort === 'price-asc') list.sort((a,b)=>a.price-b.price);
+    if(state.sort === 'price-desc') list.sort((a,b)=>b.price-a.price);
+
+    productGrid.innerHTML = '';
+    if(list.length === 0){ emptyMsg.style.display='block'; } else { emptyMsg.style.display='none'; }
+
+    list.forEach(p=>{
+      const card = document.createElement('article'); card.className='card';
+      card.innerHTML = `
+        <img src="${p.image}" alt="${escapeHtml(p.title)}" loading="lazy" />
+        <div class="card-body">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:start">
+              <div>
+                <div style="font-weight:700">${escapeHtml(p.title)}</div>
+                <div class="muted" style="margin-top:6px">${escapeHtml(p.category)} • ${escapeHtml(p.color)}</div>
+              </div>
+              <div style="text-align:right">
+                <div class="price">${formatINR(p.price)}</div>
+                <div class="muted" style="font-size:12px">Inclusive of taxes</div>
+              </div>
+            </div>
+            <p class="muted" style="margin-top:10px">${escapeHtml(p.description)}</p>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn btn-outline" data-action="quick" data-id="${p.id}">Quick view</button>
+            <button class="btn btn-primary" data-action="add" data-id="${p.id}">Add to cart</button>
+          </div>
+        </div>
+      `;
+      productGrid.appendChild(card);
+    });
+
+    productGrid.querySelectorAll('button[data-action]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const id = Number(btn.getAttribute('data-id'));
+        const action = btn.getAttribute('data-action');
+        const prod = PRODUCTS.find(x=>x.id===id);
+        if(action==='add') addToCart(prod);
+        if(action==='quick') openModal(prod);
+      });
+    });
+
+    updateCartUI();
+  }
+
+  // Cart functions
+  function addToCart(product, size=null){
+    const key = `${product.id}::${size||''}`;
+    const found = state.cart.find(it=>it.key===key);
+    if(found){ found.qty += 1; }
+    else{ state.cart.push({key, id:product.id, size, qty:1, price:product.price, title:product.title, image:product.image}); }
+    showToast('Added to cart');
+    updateCartUI();
+  }
+
+  function updateQty(key, qty){
+    const idx = state.cart.findIndex(it=>it.key===key);
+    if(idx>=0){
+      if(qty<=0){ state.cart.splice(idx,1); }
+      else{ state.cart[idx].qty = qty; }
+      updateCartUI();
+    }
+  }
+
+  function removeFromCart(key){
+    state.cart = state.cart.filter(it=>it.key!==key);
+    updateCartUI();
+  }
+
+  function clearCart(){
+    if(!confirm('Clear cart?')) return;
+    state.cart = [];
+    updateCartUI();
+  }
+
+  function cartTotals(){
+    const subtotal = state.cart.reduce((s,it)=>s + it.price*it.qty, 0);
+    const shipping = (subtotal === 0 || subtotal > 3000) ? 0 : 99;
+    const tax = Math.round(subtotal * 0.05);
+    const total = subtotal + shipping + tax;
+    return {subtotal,shipping,tax,total};
+  }
+
+  function updateCartUI(){
+    const count = state.cart.reduce((s,it)=>s+it.qty,0);
+    if(count>0){ cartCountEl.style.display='inline-block'; cartCountEl.textContent = count; } else { cartCountEl.style.display='none'; }
+
+    cartItemsEl.innerHTML = '';
+    if(state.cart.length===0){ cartItemsEl.innerHTML = '<div class="empty">Your cart is empty.</div>'; }
+    else{
+      state.cart.forEach(it=>{
+        const el = document.createElement('div'); el.className='cart-item';
+        el.innerHTML = `
+          <img src="${it.image}" alt="${escapeHtml(it.title)}" />
+          <div style="flex:1">
+            <div style="font-weight:700">${escapeHtml(it.title)}</div>
+            <div class="small">Size: ${it.size||'—'}</div>
+            <div style="margin-top:6px;font-weight:600">${formatINR(it.price)}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+            <div class="qty-controls">
+              <button data-action="dec" data-key="${it.key}">-</button>
+              <div style="padding:4px 8px;border-radius:6px;background:#f3f4f6">${it.qty}</div>
+              <button data-action="inc" data-key="${it.key}">+</button>
+            </div>
+            <button class="small" data-action="remove" data-key="${it.key}" style="color:#ef4444">Remove</button>
+          </div>
+        `;
+        cartItemsEl.appendChild(el);
+      });
+
+      cartItemsEl.querySelectorAll('button[data-action]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const action = btn.getAttribute('data-action');
+          const key = btn.getAttribute('data-key');
+          const idx = state.cart.findIndex(x=>x.key===key);
+          if(idx<0) return;
+          if(action==='inc') updateQty(key, state.cart[idx].qty+1);
+          if(action==='dec') updateQty(key, state.cart[idx].qty-1);
+          if(action==='remove') removeFromCart(key);
+        });
+      });
+    }
+
+    const totals = cartTotals();
+    subtotalEl.textContent = formatINR(totals.subtotal);
+    shippingEl.textContent = totals.shipping===0 ? 'Free' : formatINR(totals.shipping);
+    taxEl.textContent = formatINR(totals.tax);
+    totalEl.textContent = formatINR(totals.total);
+  }
+
+  function toggleCart(show){
+    cartOverlay.style.display = show ? 'flex' : 'none';
+  }
+
+  function checkout(){
+    if(state.cart.length===0){ alert('Cart is empty'); return; }
+    alert('Checkout placeholder — integrate payment gateway to accept payments.');
+  }
+
+  // Modal
+  function openModal(prod){
+    state.modalProduct = prod;
+    modalImg.src = prod.image;
+    modalTitle.textContent = prod.title;
+    modalCat.textContent = `${prod.category} • ${prod.color}`;
+    modalDesc.textContent = prod.description;
+    modalPrice.textContent = formatINR(prod.price);
+    modalSizes.innerHTML = '';
+    prod.size.forEach(s=>{
+      const b = document.createElement('button'); b.className='chip'; b.textContent = s;
+      b.onclick = ()=> addToCart(prod, s);
+      modalSizes.appendChild(b);
+    });
+    modalAdd.onclick = ()=> { addToCart(prod); };
+    modalOverlay.style.display = 'flex';
+  }
+  function closeModal(){ modalOverlay.style.display='none'; state.modalProduct = null; }
+
+  // small helpers
+  function showToast(msg){
+    const t = document.createElement('div');
+    t.textContent = msg; t.style.position='fixed'; t.style.right='20px'; t.style.bottom='20px';
+    t.style.background='rgba(0,0,0,0.8)'; t.style.color='#fff'; t.style.padding='10px 14px'; t.style.borderRadius='8px'; t.style.zIndex=999;
+    document.body.appendChild(t);
+    setTimeout(()=>{ t.style.transition='opacity 300ms'; t.style.opacity=0; setTimeout(()=>t.remove(),300); },1100);
+  }
+
+  function escapeHtml(str){
+    if(!str) return '';
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  // initial render
+  renderProducts();
+
+  // close modal when overlay clicked
+  modalOverlay.addEventListener('click', e => { if(e.target === modalOverlay) closeModal(); });
+
+  // keyboard: Esc to close
+  window.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ closeModal(); toggleCart(false); }
+  });
+
+</script>
+</body>
+</html>
